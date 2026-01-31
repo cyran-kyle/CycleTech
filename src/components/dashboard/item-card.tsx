@@ -32,9 +32,13 @@ import {
   Leaf,
 } from 'lucide-react';
 import type { Item, ItemStatus } from '@/lib/types';
-import { useAuth } from '@/lib/hooks/use-auth';
+import { useAuth as useAppAuth } from '@/lib/hooks/use-auth';
 import { cn } from '@/lib/utils';
 import { formatDistanceToNow } from 'date-fns';
+import { Timestamp, doc, serverTimestamp } from 'firebase/firestore';
+import { useFirebase, deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
+import { useToast } from '@/hooks/use-toast';
+import { calculateCarbonSavings } from '@/lib/carbon';
 
 const categoryIcons = {
   Laptops: <Laptop className="h-4 w-4" />,
@@ -68,9 +72,42 @@ const statusConfig: Record<
 };
 
 export function ItemCard({ item }: { item: Item }) {
-  const { user } = useAuth();
+  const { user } = useAppAuth();
+  const { firestore } = useFirebase();
+  const { toast } = useToast();
+
   const isOwner = user?.uid === item.ownerId;
   const canRecycle = user?.isCertified;
+
+  const createdAtDate = item.createdAt instanceof Timestamp ? item.createdAt.toDate() : item.createdAt;
+
+  const handleDelete = () => {
+    if (!firestore) return;
+    const itemRef = doc(firestore, 'items', item.id);
+    deleteDocumentNonBlocking(itemRef);
+    toast({
+        title: "Item Deleted",
+        description: `${item.title} has been removed.`,
+        variant: "destructive"
+    })
+  }
+
+  const handleMarkAsRecycled = () => {
+     if (!firestore) return;
+     const itemRef = doc(firestore, 'items', item.id);
+     const carbonSaved = calculateCarbonSavings(item.weightKg, item.category);
+
+     updateDocumentNonBlocking(itemRef, { 
+        status: 'recycled',
+        carbonSaved: carbonSaved,
+        updatedAt: serverTimestamp(),
+     });
+     
+     toast({
+        title: "Item Recycled!",
+        description: `${item.title} has been marked as recycled.`,
+     })
+  }
 
   return (
     <Card className="flex flex-col overflow-hidden transition-all hover:shadow-md">
@@ -99,6 +136,7 @@ export function ItemCard({ item }: { item: Item }) {
             {categoryIcons[item.category]} {item.category}
           </Badge>
           <CardTitle className="text-lg leading-tight">{item.title}</CardTitle>
+          <p className="text-sm text-muted-foreground mt-1 truncate">{item.description}</p>
         </div>
       </CardHeader>
       <CardContent className="flex-grow p-4 pt-0">
@@ -117,7 +155,7 @@ export function ItemCard({ item }: { item: Item }) {
       </CardContent>
       <CardFooter className="flex justify-between p-4 pt-0">
         <div className="text-xs text-muted-foreground">
-            Posted {formatDistanceToNow(item.createdAt, { addSuffix: true })}
+            {createdAtDate ? `Posted ${formatDistanceToNow(createdAtDate, { addSuffix: true })}` : 'Just now'}
         </div>
         <div className="flex items-center gap-2">
             {item.status === 'available' && <Button size="sm">Claim Item</Button>}
@@ -135,7 +173,7 @@ export function ItemCard({ item }: { item: Item }) {
                         <Pencil className="mr-2 h-4 w-4" />
                         Edit
                       </DropdownMenuItem>
-                      <DropdownMenuItem className="text-destructive focus:text-destructive">
+                      <DropdownMenuItem onClick={handleDelete} className="text-destructive focus:text-destructive">
                         <Trash2 className="mr-2 h-4 w-4" />
                         Delete
                       </DropdownMenuItem>
@@ -144,7 +182,7 @@ export function ItemCard({ item }: { item: Item }) {
                   {canRecycle && item.status !== 'recycled' && (
                      <>
                       {isOwner && <DropdownMenuSeparator />}
-                      <DropdownMenuItem>
+                      <DropdownMenuItem onClick={handleMarkAsRecycled}>
                         <Recycle className="mr-2 h-4 w-4 text-primary" />
                         <span className="text-primary">Mark as Recycled</span>
                       </DropdownMenuItem>

@@ -1,5 +1,6 @@
-'use client'; // Need to make this a client component to use the hook
+'use client';
 
+import { AuthGate } from '@/components/auth/auth-gate';
 import { MainLayout } from '@/components/dashboard/main-layout';
 import { ImpactTracker } from '@/components/dashboard/impact-tracker';
 import { AddItemDialog } from '@/components/dashboard/add-item-dialog';
@@ -12,14 +13,14 @@ import { ArtistView } from '@/components/dashboard/artist-view';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function Home() {
-  const { user } = useAuth();
+  const { user, isUserLoading } = useAuth();
 
   const renderActiveView = () => {
-    if (!user) {
+    if (isUserLoading || !user) {
       return (
         <div className="space-y-4">
-          <Skeleton className="h-24" />
-          <Skeleton className="h-64" />
+          <Skeleton className="h-10 w-1/4" />
+          <Skeleton className="h-80 w-full" />
         </div>
       );
     }
@@ -36,19 +37,21 @@ export default function Home() {
   };
 
   return (
-    <MainLayout>
-      <div className="flex-1 space-y-4 p-4 pt-6 md:p-8">
-        <Header>
-          <div className="flex items-center space-x-2">
-            {user?.activeMode === 'donor' && <AddItemDialog />}
-            <AiRecommender />
+    <AuthGate>
+      <MainLayout>
+        <div className="flex-1 space-y-4 p-4 pt-6 md:p-8">
+          <Header>
+            <div className="flex items-center space-x-2">
+              {user?.activeMode === 'donor' && <AddItemDialog />}
+              <AiRecommender />
+            </div>
+          </Header>
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <ImpactTracker />
           </div>
-        </Header>
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <ImpactTracker />
+          <div>{renderActiveView()}</div>
         </div>
-        <div>{renderActiveView()}</div>
-      </div>
-    </MainLayout>
+      </MainLayout>
+    </AuthGate>
   );
 }

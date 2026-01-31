@@ -20,13 +20,22 @@ import {
   Cpu,
   Package,
 } from 'lucide-react';
-import { useAuth } from '@/lib/hooks/use-auth';
+import { useAuth as useAppAuth } from '@/lib/hooks/use-auth';
+import { useAuth as useFirebaseAuth } from '@/firebase';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '../ui/badge';
 import { ModeSwitcher } from './mode-switcher';
+import { useRouter } from 'next/navigation';
 
 export function SidebarNav() {
-  const { user } = useAuth();
+  const { user } = useAppAuth();
+  const auth = useFirebaseAuth();
+  const router = useRouter();
+
+  const handleLogout = async () => {
+    await auth.signOut();
+    router.push('/login');
+  };
   
   return (
     <>
@@ -97,7 +106,7 @@ export function SidebarNav() {
               <SidebarMenuButton href="#" size="lg">
                 <Avatar className="h-8 w-8">
                   <AvatarImage src={`https://api.dicebear.com/8.x/bottts/svg?seed=${user.uid}`} alt={user.displayName} />
-                  <AvatarFallback>{user.displayName.charAt(0)}</AvatarFallback>
+                  <AvatarFallback>{user.displayName ? user.displayName.charAt(0) : 'U'}</AvatarFallback>
                 </Avatar>
                 <div className="flex flex-col items-start text-left">
                   <span className="font-semibold">{user.displayName}</span>
@@ -112,7 +121,7 @@ export function SidebarNav() {
             </SidebarMenuItem>
           )}
           <SidebarMenuItem>
-            <SidebarMenuButton href="#" tooltip="Log Out">
+            <SidebarMenuButton onClick={handleLogout} tooltip="Log Out">
               <LogOut />
               Log Out
             </SidebarMenuButton>

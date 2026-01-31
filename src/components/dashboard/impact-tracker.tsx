@@ -2,13 +2,31 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Leaf, Package } from 'lucide-react';
+import { useDoc, useFirebase, useMemoFirebase } from '@/firebase';
+import type { Impact } from '@/lib/types';
+import { doc } from 'firebase/firestore';
+import { Skeleton } from '../ui/skeleton';
 
 export function ImpactTracker() {
-  // In a real app, this data would come from a real-time listener to the 'impact' collection in Firestore.
-  const mockImpact = {
-    totalCarbonSaved: 1254.7, // in kg
-    totalItemsRecycled: 89,
-  };
+  const { firestore } = useFirebase();
+
+  const impactDocRef = useMemoFirebase(
+    () => (firestore ? doc(firestore, 'impact', 'global') : null),
+    [firestore]
+  );
+  
+  const { data: impactData, isLoading } = useDoc<Impact>(impactDocRef);
+  
+  const impact = impactData || { totalCarbonSaved: 0, totalItemsRecycled: 0 };
+
+  if (isLoading) {
+    return (
+      <>
+        <Skeleton className="h-28" />
+        <Skeleton className="h-28" />
+      </>
+    )
+  }
 
   return (
     <>
@@ -21,10 +39,10 @@ export function ImpactTracker() {
         </CardHeader>
         <CardContent>
           <div className="text-2xl font-bold">
-            {mockImpact.totalCarbonSaved.toLocaleString()} kg
+            {impact.totalCarbonSaved.toLocaleString()} kg
           </div>
           <p className="text-xs text-muted-foreground">
-            equivalent to planting ~20 trees
+            equivalent to planting ~{Math.round(impact.totalCarbonSaved / 62.7).toLocaleString()} trees
           </p>
         </CardContent>
       </Card>
@@ -37,7 +55,7 @@ export function ImpactTracker() {
         </CardHeader>
         <CardContent>
           <div className="text-2xl font-bold">
-            +{mockImpact.totalItemsRecycled}
+            +{impact.totalItemsRecycled}
           </div>
           <p className="text-xs text-muted-foreground">
             and diverted from landfills

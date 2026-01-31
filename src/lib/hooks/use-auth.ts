@@ -6,7 +6,7 @@ import { AuthContext, type AuthContextType } from '@/components/auth/auth-provid
 export const useAuth = (): AuthContextType => {
   const context = useContext(AuthContext);
   if (context === undefined) {
-    throw new Error('useAuth must be used within an AuthProvider');
+    throw new Error('useAuth must be used within an AppAuthProvider');
   }
   return context;
 };

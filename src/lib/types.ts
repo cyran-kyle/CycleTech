@@ -1,3 +1,5 @@
+import type { Timestamp } from 'firebase/firestore';
+
 export type UserRole = 'donor' | 'recycler' | 'artist';
 
 export type GeoPoint = {
@@ -22,6 +24,7 @@ export interface Item {
   id: string; // Firestore document ID
   ownerId: string;
   title: string;
+  description: string;
   category: ItemCategory;
   condition: 'new' | 'used' | 'broken';
   weightKg: number;
@@ -29,10 +32,13 @@ export interface Item {
   imageUrl: string;
   carbonSaved: number;
   location: GeoPoint;
-  createdAt: Date;
+  createdAt: Date | Timestamp;
+  updatedAt?: Date | Timestamp;
 }
 
 export interface Impact {
+  id?: string;
   totalCarbonSaved: number;
   totalItemsRecycled: number;
+  lastCalculated: Date | Timestamp;
 }
