@@ -30,6 +30,8 @@ import { collection, serverTimestamp } from 'firebase/firestore';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '../ui/textarea';
+import { Checkbox } from '../ui/checkbox';
+import { PlaceHolderImages } from '@/lib/placeholder-images';
 
 const itemSchema = z.object({
     title: z.string().min(3, "Title must be at least 3 characters long."),
@@ -40,6 +42,8 @@ const itemSchema = z.object({
         z.number().positive("Weight must be a positive number.")
     ),
     description: z.string().min(10, "Description must be at least 10 characters long."),
+    biddingEnabled: z.boolean().optional(),
+    swappingEnabled: z.boolean().optional(),
 });
 
 type ItemFormData = z.infer<typeof itemSchema>;
@@ -52,17 +56,23 @@ export function AddItemDialog() {
 
   const { control, handleSubmit, register, formState: { errors } } = useForm<ItemFormData>({
     resolver: zodResolver(itemSchema),
+    defaultValues: {
+        biddingEnabled: false,
+        swappingEnabled: false,
+    }
   });
 
   const onSubmit = (data: ItemFormData) => {
     if (!user || !firestore) return;
 
     const itemsCollection = collection(firestore, 'items');
+    const randomImage = PlaceHolderImages[Math.floor(Math.random() * PlaceHolderImages.length)];
+    
     const newItem = {
       ...data,
       ownerId: user.uid,
       status: 'available',
-      imageUrl: 'https://picsum.photos/seed/' + Math.random() + '/600/400', // Placeholder
+      imageUrl: randomImage.imageUrl,
       carbonSaved: 0,
       location: user.location,
       createdAt: serverTimestamp(),
@@ -154,6 +164,31 @@ export function AddItemDialog() {
               {errors.description && <p className="text-xs text-destructive">{errors.description.message}</p>}
             </div>
             <div className="space-y-1">
+              <Label>Marketplace Options</Label>
+              <div className="flex items-center space-x-4">
+                  <div className="flex items-center space-x-2">
+                    <Controller
+                        name="biddingEnabled"
+                        control={control}
+                        render={({ field }) => (
+                            <Checkbox id="biddingEnabled" checked={field.value} onCheckedChange={field.onChange} />
+                        )}
+                    />
+                    <Label htmlFor="biddingEnabled" className="font-normal">Enable Bidding</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                    <Controller
+                        name="swappingEnabled"
+                        control={control}
+                        render={({ field }) => (
+                            <Checkbox id="swappingEnabled" checked={field.value} onCheckedChange={field.onChange} />
+                        )}
+                    />
+                    <Label htmlFor="swappingEnabled" className="font-normal">Allow Swapping</Label>
+                </div>
+              </div>
+            </div>
+            <div className="space-y-1">
               <Label htmlFor="picture">Image</Label>
               <div className="col-span-3">
                   <Button asChild variant="outline" className="w-full">
@@ -174,3 +209,5 @@ export function AddItemDialog() {
     </Dialog>
   );
 }
+
+    

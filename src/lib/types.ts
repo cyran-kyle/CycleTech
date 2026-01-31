@@ -36,6 +36,8 @@ export interface Item {
   updatedAt?: Date | Timestamp;
   claimedBy?: string;
   claimedAt?: Date | Timestamp;
+  biddingEnabled?: boolean;
+  swappingEnabled?: boolean;
 }
 
 export interface Impact {
@@ -48,9 +50,10 @@ export interface Impact {
 export interface Bid {
   id: string;
   proposerId: string;
+  proposerName: string;
   type: 'bid' | 'swap';
   bidAmount?: number;
-  swapItemId?: string;
+  swapOffer?: string;
   status: 'pending' | 'accepted' | 'rejected';
   createdAt: Date | Timestamp;
 }
@@ -62,3 +65,5 @@ export interface Message {
   text: string;
   createdAt: Date | Timestamp;
 }
+
+    

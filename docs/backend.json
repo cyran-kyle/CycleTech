@@ -128,6 +128,14 @@
             "type": "string",
             "description": "Timestamp of when the item was claimed.",
             "format": "date-time"
+        },
+        "biddingEnabled": {
+            "type": "boolean",
+            "description": "Indicates if bidding is enabled for this item."
+        },
+        "swappingEnabled": {
+            "type": "boolean",
+            "description": "Indicates if swapping is enabled for this item."
         }
       },
       "required": [
@@ -224,13 +232,14 @@
         "properties": {
             "id": { "type": "string" },
             "proposerId": { "type": "string" },
+            "proposerName": { "type": "string" },
             "type": { "type": "string", "enum": ["bid", "swap"] },
             "bidAmount": { "type": "number" },
-            "swapItemId": { "type": "string" },
+            "swapOffer": { "type": "string" },
             "status": { "type": "string", "enum": ["pending", "accepted", "rejected"] },
             "createdAt": { "type": "string", "format": "date-time" }
         },
-        "required": ["id", "proposerId", "type", "status", "createdAt"]
+        "required": ["id", "proposerId", "proposerName", "type", "status", "createdAt"]
     },
     "Message": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -312,3 +321,5 @@
     ]
   }
 }
+
+    

@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import Link from 'next/link';
 import {
   Card,
   CardContent,
@@ -30,6 +31,8 @@ import {
   Clock,
   Recycle,
   Leaf,
+  Gavel,
+  Repeat,
 } from 'lucide-react';
 import type { Item, ItemStatus } from '@/lib/types';
 import { useAuth as useAppAuth } from '@/lib/hooks/use-auth';
@@ -150,9 +153,13 @@ export function ItemCard({ item }: { item: Item }) {
           </div>
         </div>
         <div className="p-4 pb-2">
-          <Badge variant="outline" className="mb-2 flex w-fit items-center gap-1">
-            {categoryIcons[item.category]} {item.category}
-          </Badge>
+            <div className="flex items-center gap-2 mb-2">
+                <Badge variant="outline" className="flex w-fit items-center gap-1">
+                    {categoryIcons[item.category]} {item.category}
+                </Badge>
+                {item.biddingEnabled && <Badge variant="secondary" className="bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200"><Gavel className="h-3 w-3 mr-1"/> Bidding</Badge>}
+                {item.swappingEnabled && <Badge variant="secondary" className="bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200"><Repeat className="h-3 w-3 mr-1"/> Swap</Badge>}
+            </div>
           <CardTitle className="text-lg leading-tight">{item.title}</CardTitle>
           <p className="text-sm text-muted-foreground mt-1 truncate">{item.description}</p>
         </div>
@@ -176,7 +183,12 @@ export function ItemCard({ item }: { item: Item }) {
             {createdAtDate ? `Posted ${formatDistanceToNow(createdAtDate, { addSuffix: true })}` : 'Just now'}
         </div>
         <div className="flex items-center gap-2">
-            {item.status === 'available' && !isOwner && <Button size="sm" onClick={handleClaimItem}>Claim Item</Button>}
+            {item.status === 'available' && !isOwner && !item.biddingEnabled && !item.swappingEnabled && <Button size="sm" onClick={handleClaimItem}>Claim Item</Button>}
+            { (item.biddingEnabled || item.swappingEnabled) && 
+                <Button size="sm" asChild>
+                    <Link href={`/marketplace/${item.id}`}>View</Link>
+                </Button>
+            }
             {item.status === 'pending' && isClaimedByMe && <Button size="sm" variant="outline" disabled>Claimed</Button>}
             {(isOwner || canRecycle) && (
               <DropdownMenu>
@@ -215,3 +227,5 @@ export function ItemCard({ item }: { item: Item }) {
     </Card>
   );
 }
+
+    

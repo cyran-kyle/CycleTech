@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname, useSearchParams } from 'next/navigation';
 import {
   SidebarHeader,
   SidebarMenu,
@@ -19,7 +20,7 @@ import {
   Smartphone,
   Cpu,
   Package,
-  MessageSquare,
+  Gavel,
 } from 'lucide-react';
 import { useAuth as useAppAuth } from '@/lib/hooks/use-auth';
 import { useAuth as useFirebaseAuth } from '@/firebase';
@@ -33,10 +34,17 @@ export function SidebarNav() {
   const auth = useFirebaseAuth();
   const router = useRouter();
 
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const category = searchParams.get('category');
+  const status = searchParams.get('status');
+
   const handleLogout = async () => {
     await auth.signOut();
     router.push('/login');
   };
+
+  const isDashboard = pathname === '/';
   
   return (
     <>
@@ -51,7 +59,7 @@ export function SidebarNav() {
       <SidebarContent>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton asChild isActive={true} tooltip="Dashboard">
+            <SidebarMenuButton asChild isActive={isDashboard && !category && !status} tooltip="Dashboard">
               <Link href="/">
                 <Home />
                 Dashboard
@@ -59,48 +67,50 @@ export function SidebarNav() {
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem>
-            <SidebarMenuButton asChild tooltip="Marketplace">
+            <SidebarMenuButton asChild isActive={pathname === '/marketplace'} tooltip="Marketplace">
               <Link href="/marketplace">
-                <MessageSquare />
+                <Gavel />
                 Marketplace
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
+          <SidebarSeparator className="my-1" />
+           <p className="px-4 py-2 text-xs text-muted-foreground">Filter Items</p>
           <SidebarMenuItem>
-            <SidebarMenuButton asChild tooltip="All Items">
-              <Link href="#">
+            <SidebarMenuButton asChild isActive={isDashboard && !category && !status} tooltip="All Items">
+              <Link href="/">
                 <Package />
                 All Items
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem>
-            <SidebarMenuButton asChild tooltip="Laptops">
-               <Link href="#">
+            <SidebarMenuButton asChild isActive={isDashboard && category === 'Laptops'} tooltip="Laptops">
+               <Link href="/?category=Laptops">
                 <Laptop />
                 Laptops
                </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem>
-            <SidebarMenuButton asChild tooltip="Phones">
-              <Link href="#">
+            <SidebarMenuButton asChild isActive={isDashboard && category === 'Phones'} tooltip="Phones">
+              <Link href="/?category=Phones">
                 <Smartphone />
                 Phones
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
            <SidebarMenuItem>
-            <SidebarMenuButton asChild tooltip="Parts">
-              <Link href="#">
+            <SidebarMenuButton asChild isActive={isDashboard && category === 'Parts'} tooltip="Parts">
+              <Link href="/?category=Parts">
                 <Cpu />
                 Parts
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem>
-            <SidebarMenuButton asChild tooltip="Recycled">
-              <Link href="#">
+            <SidebarMenuButton asChild isActive={isDashboard && status === 'recycled'} tooltip="Recycled">
+              <Link href="/?status=recycled">
                 <Recycle />
                 Recycled
               </Link>
@@ -140,3 +150,5 @@ export function SidebarNav() {
     </>
   );
 }
+
+    
