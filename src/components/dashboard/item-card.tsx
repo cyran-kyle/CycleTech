@@ -70,7 +70,7 @@ const statusConfig: Record<
 export function ItemCard({ item }: { item: Item }) {
   const { user } = useAuth();
   const isOwner = user?.uid === item.ownerId;
-  const canRecycle = user?.isCertified && user.role === 'recycler';
+  const canRecycle = user?.isCertified;
 
   return (
     <Card className="flex flex-col overflow-hidden transition-all hover:shadow-md">

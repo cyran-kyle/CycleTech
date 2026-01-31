@@ -1,0 +1,63 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isChangingStatusToRecycled() {
+      return request.resource.data.status == 'recycled' && resource.data.status != 'recycled';
+    }
+
+    function canRecycle() {
+        return getUserData().isCertified == true;
+    }
+
+    match /users/{userId} {
+      allow read;
+      allow write: if isSignedIn() && isOwner(userId);
+    }
+
+    match /items/{itemId} {
+      allow read;
+
+      // Users in 'donor' mode can create items.
+      allow create: if isSignedIn()
+                    && getUserData().activeMode == 'donor'
+                    && request.resource.data.ownerId == request.auth.uid;
+
+      // An owner can delete their item.
+      allow delete: if isSignedIn() && isOwner(resource.data.ownerId);
+
+      // Updates can be done by owner or by a certified recycler.
+      allow update: if isSignedIn() && (
+        (
+          // An owner can update their item.
+          isOwner(resource.data.ownerId) &&
+          // If they are changing status to recycled, they must have permission.
+          (isChangingStatusToRecycled() ? canRecycle() : true)
+        ) || (
+          // A non-owner can only update if they are recycling it.
+          !isOwner(resource.data.ownerId) &&
+          isChangingStatusToRecycled() &&
+          canRecycle()
+        )
+      );
+    }
+
+    match /impact/{doc} {
+        allow read;
+        allow write: if false; // Protect impact data
+    }
+  }
+}

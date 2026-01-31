@@ -1,0 +1,82 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Represents a user's profile information.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "The user's unique ID." },
+        "displayName": { "type": "string", "description": "The user's display name." },
+        "email": { "type": "string", "format": "email", "description": "The user's email address." },
+        "availableRoles": {
+          "type": "array",
+          "items": { "type": "string", "enum": ["donor", "recycler", "artist"] }
+        },
+        "activeMode": {
+            "type": "string",
+            "enum": ["donor", "recycler", "artist"]
+        },
+        "location": {
+          "type": "object",
+          "properties": {
+            "latitude": { "type": "number" },
+            "longitude": { "type": "number" }
+          }
+        },
+        "isCertified": { "type": "boolean", "description": "Whether the user is a certified recycler." }
+      },
+      "required": ["uid", "displayName", "email", "availableRoles", "activeMode", "isCertified"]
+    },
+    "Item": {
+      "title": "E-Waste Item",
+      "description": "An e-waste item listed on the marketplace.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string", "enum": ["Laptops", "Phones", "Parts", "Other"] },
+        "condition": { "type": "string", "enum": ["new", "used", "broken"] },
+        "weightKg": { "type": "number" },
+        "status": { "type": "string", "enum": ["available", "pending", "recycled"] },
+        "imageUrl": { "type": "string", "format": "uri" },
+        "carbonSaved": { "type": "number" },
+        "location": {
+            "type": "object",
+            "properties": {
+                "latitude": { "type": "number" },
+                "longitude": { "type": "number" }
+            }
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "category", "condition", "weightKg", "status", "imageUrl", "location", "createdAt"]
+    },
+    "Impact": {
+      "title": "Platform Impact",
+      "description": "Aggregated impact statistics for the platform.",
+      "type": "object",
+      "properties": {
+        "totalCarbonSaved": { "type": "number" },
+        "totalItemsRecycled": { "type": "number" }
+      },
+      "required": ["totalCarbonSaved", "totalItemsRecycled"]
+    }
+  },
+  "auth": {
+    "providers": ["anonymous"]
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Stores individual user profiles."
+    },
+    "/items/{itemId}": {
+      "schema": { "$ref": "#/entities/Item" },
+      "description": "Stores all listed e-waste items."
+    },
+    "/impact/{impactId}": {
+      "schema": { "$ref": "#/entities/Impact" },
+      "description": "Stores platform-wide impact data. Should be a single document."
+    }
+  }
+}

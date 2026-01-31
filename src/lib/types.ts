@@ -9,7 +9,8 @@ export interface User {
   uid: string;
   displayName: string;
   email: string;
-  role: UserRole;
+  availableRoles: UserRole[];
+  activeMode: UserRole;
   location: GeoPoint;
   isCertified: boolean;
 }

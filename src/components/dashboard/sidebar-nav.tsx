@@ -8,6 +8,7 @@ import {
   SidebarMenuButton,
   SidebarFooter,
   SidebarContent,
+  SidebarSeparator,
 } from '@/components/ui/sidebar';
 import { Icons } from '@/components/icons';
 import {
@@ -22,6 +23,7 @@ import {
 import { useAuth } from '@/lib/hooks/use-auth';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '../ui/badge';
+import { ModeSwitcher } from './mode-switcher';
 
 export function SidebarNav() {
   const { user } = useAuth();
@@ -34,6 +36,8 @@ export function SidebarNav() {
           <span className="text-lg font-semibold">CycleTech</span>
         </Link>
       </SidebarHeader>
+      <ModeSwitcher />
+      <SidebarSeparator />
       <SidebarContent>
         <SidebarMenu>
           <SidebarMenuItem>
@@ -97,8 +101,11 @@ export function SidebarNav() {
                 </Avatar>
                 <div className="flex flex-col items-start text-left">
                   <span className="font-semibold">{user.displayName}</span>
-                  <Badge variant={user.isCertified ? "secondary" : "outline"} className={user.isCertified ? 'border-green-500/50 text-green-700' : ''}>
-                    {user.isCertified ? "Certified" : user.role}
+                  <Badge 
+                    variant={user.isCertified && user.activeMode === 'recycler' ? 'secondary' : 'outline'} 
+                    className={user.isCertified && user.activeMode === 'recycler' ? 'border-green-500/50 text-green-700' : ''}
+                  >
+                    {user.isCertified && user.activeMode === 'recycler' ? 'Certified' : user.activeMode.charAt(0).toUpperCase() + user.activeMode.slice(1)}
                   </Badge>
                 </div>
               </SidebarMenuButton>
