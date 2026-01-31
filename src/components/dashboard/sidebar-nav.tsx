@@ -1,0 +1,117 @@
+'use client';
+
+import Link from 'next/link';
+import {
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuItem,
+  SidebarMenuButton,
+  SidebarFooter,
+  SidebarContent,
+} from '@/components/ui/sidebar';
+import { Icons } from '@/components/icons';
+import {
+  Home,
+  Recycle,
+  LogOut,
+  Laptop,
+  Smartphone,
+  Cpu,
+  Package,
+} from 'lucide-react';
+import { useAuth } from '@/lib/hooks/use-auth';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Badge } from '../ui/badge';
+
+export function SidebarNav() {
+  const { user } = useAuth();
+  
+  return (
+    <>
+      <SidebarHeader>
+        <Link href="/" className="flex items-center gap-2">
+          <Icons.logo className="h-8 w-8 text-primary" />
+          <span className="text-lg font-semibold">CycleTech</span>
+        </Link>
+      </SidebarHeader>
+      <SidebarContent>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton asChild isActive={true} tooltip="Dashboard">
+              <Link href="/">
+                <Home />
+                Dashboard
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton asChild tooltip="All Items">
+              <Link href="#">
+                <Package />
+                All Items
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton asChild tooltip="Laptops">
+               <Link href="#">
+                <Laptop />
+                Laptops
+               </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton asChild tooltip="Phones">
+              <Link href="#">
+                <Smartphone />
+                Phones
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+           <SidebarMenuItem>
+            <SidebarMenuButton asChild tooltip="Parts">
+              <Link href="#">
+                <Cpu />
+                Parts
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton asChild tooltip="Recycled">
+              <Link href="#">
+                <Recycle />
+                Recycled
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarContent>
+      <SidebarFooter>
+        <SidebarMenu>
+          {user && (
+            <SidebarMenuItem>
+              <SidebarMenuButton href="#" size="lg">
+                <Avatar className="h-8 w-8">
+                  <AvatarImage src={`https://api.dicebear.com/8.x/bottts/svg?seed=${user.uid}`} alt={user.displayName} />
+                  <AvatarFallback>{user.displayName.charAt(0)}</AvatarFallback>
+                </Avatar>
+                <div className="flex flex-col items-start text-left">
+                  <span className="font-semibold">{user.displayName}</span>
+                  <Badge variant={user.isCertified ? "secondary" : "outline"} className={user.isCertified ? 'border-green-500/50 text-green-700' : ''}>
+                    {user.isCertified ? "Certified" : user.role}
+                  </Badge>
+                </div>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          )}
+          <SidebarMenuItem>
+            <SidebarMenuButton href="#" tooltip="Log Out">
+              <LogOut />
+              Log Out
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
+    </>
+  );
+}

@@ -1,3 +1,28 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "item-1",
+      "description": "MacBook Pro 2015",
+      "imageUrl": "https://images.unsplash.com/photo-1491472253230-a044054ca35f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxsYXB0b3AlMjBjb21wdXRlcnxlbnwwfHx8fDE3Njk4Mzk3NDV8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "laptop computer"
+    },
+    {
+      "id": "item-2",
+      "description": "iPhone X",
+      "imageUrl": "https://images.unsplash.com/photo-1634403665481-74948d815f03?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxzbWFydHBob25lfGVufDB8fHx8MTc2OTc2NTQ4M3ww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "smartphone"
+    },
+    {
+      "id": "item-3",
+      "description": "Dell Latitude E7450",
+      "imageUrl": "https://images.unsplash.com/photo-1484788984921-03950022c9ef?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxsYXB0b3B8ZW58MHx8fHwxNzY5NzY0NzI5fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "laptop"
+    },
+    {
+      "id": "item-4",
+      "description": "Assorted RAM sticks",
+      "imageUrl": "https://images.unsplash.com/photo-1587134160474-cd3c9a60a34a?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxjb21wdXRlciUyMHBhcnRzfGVufDB8fHx8MTc2OTg3NjEwMHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "computer parts"
+    }
+  ]
 }
