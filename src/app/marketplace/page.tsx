@@ -3,13 +3,8 @@
 import { MainLayout } from '@/components/dashboard/main-layout';
 import { AuthGate } from '@/components/auth/auth-gate';
 import { ItemList } from '@/components/dashboard/item-list';
-import { useSearchParams } from 'next/navigation';
 
 export default function MarketplacePage() {
-    const searchParams = useSearchParams();
-    const readOnlyParams = new URLSearchParams(searchParams.toString());
-    readOnlyParams.set('market', 'true');
-    
   return (
     <AuthGate>
         <MainLayout>
@@ -28,5 +23,3 @@ export default function MarketplacePage() {
     </AuthGate>
   );
 }
-
-    

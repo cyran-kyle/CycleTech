@@ -5,38 +5,50 @@ import { ItemCard } from './item-card';
 import { useCollection, useFirebase, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy, where } from 'firebase/firestore';
 import { Skeleton } from '../ui/skeleton';
-import { useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 
 export function ItemList() {
   const { firestore } = useFirebase();
   const searchParams = useSearchParams();
+  const pathname = usePathname();
 
   const category = searchParams.get('category');
   const status = searchParams.get('status');
-  const market = searchParams.get('market');
+  let market = searchParams.get('market');
+
+  if (pathname === '/marketplace') {
+    market = 'true';
+  }
 
   const itemsQuery = useMemoFirebase(
     () => {
       if (!firestore) return null;
       
-      let q = query(collection(firestore, 'items'), orderBy('createdAt', 'desc'));
-      
-      if (category) {
-        q = query(q, where('category', '==', category));
-      }
-      if (status) {
-        q = query(q, where('status', '==', status));
-      }
-      if (market === 'true') {
-        q = query(q, where('biddingEnabled', '==', true));
-        // Note: Firestore doesn't support OR queries on different fields in this way.
-        // For a full implementation, you'd need to run two queries and merge.
-        // This is simplified to just show items with bidding enabled.
-      }
+      const q = collection(firestore, 'items');
+      const hasFilter = category || status || market;
 
-      return q;
+      if (hasFilter) {
+          const filters = [];
+          if (category) {
+            filters.push(where('category', '==', category));
+          }
+          if (status) {
+            filters.push(where('status', '==', status));
+          }
+          if (market === 'true') {
+            // NOTE: This simplified query only finds items with bidding enabled.
+            // A production implementation for "bidding OR swapping" would require
+            // two separate queries and merging the results on the client.
+            filters.push(where('biddingEnabled', '==', true));
+          }
+          // When filtering, we cannot order by a different field without a composite index.
+          return query(q, ...filters);
+      }
+      
+      // Default query, ordered by creation date.
+      return query(collection(firestore, 'items'), orderBy('createdAt', 'desc'));
     },
-    [firestore, category, status, market]
+    [firestore, category, status, market, pathname]
   );
   
   const { data: items, isLoading } = useCollection<Item>(itemsQuery);
@@ -45,11 +57,8 @@ export function ItemList() {
     if (category) return `${category}`;
     if (status) return `${status.charAt(0).toUpperCase() + status.slice(1)} Items`;
     if (pathname.includes('/marketplace')) return 'Marketplace';
-    return 'E-Waste Marketplace';
+    return 'All E-Waste Items';
   }
-  
-  const pathname = typeof window !== 'undefined' ? window.location.pathname : '';
-
 
   return (
     <div>
@@ -80,5 +89,3 @@ export function ItemList() {
     </div>
   );
 }
-
-    
