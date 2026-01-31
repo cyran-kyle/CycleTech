@@ -19,6 +19,7 @@ import {
   Smartphone,
   Cpu,
   Package,
+  MessageSquare,
 } from 'lucide-react';
 import { useAuth as useAppAuth } from '@/lib/hooks/use-auth';
 import { useAuth as useFirebaseAuth } from '@/firebase';
@@ -54,6 +55,14 @@ export function SidebarNav() {
               <Link href="/">
                 <Home />
                 Dashboard
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton asChild tooltip="Marketplace">
+              <Link href="/marketplace">
+                <MessageSquare />
+                Marketplace
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>

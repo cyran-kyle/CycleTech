@@ -20,10 +20,22 @@ service cloud.firestore {
 
       allow update: if isSignedIn() && (
                       (resource.data.ownerId == request.auth.uid) ||
-                      (request.resource.data.status == 'recycled' && resource.data.status != 'recycled' && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isCertified == true)
+                      (request.resource.data.status == 'recycled' && resource.data.status != 'recycled' && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isCertified == true) ||
+                      (request.resource.data.status == 'pending' && resource.data.status == 'available' && request.resource.data.claimedBy == request.auth.uid)
                     );
 
       allow delete: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /items/{itemId}/bids/{bidId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.proposerId == request.auth.uid;
+      allow update: if isSignedIn() && get(/databases/$(database)/documents/items/$(itemId)).data.ownerId == request.auth.uid;
+      allow delete: if isSignedIn() && resource.data.proposerId == request.auth.uid;
+    }
+
+    match /items/{itemId}/messages/{messageId} {
+      allow read, create: if isSignedIn();
     }
 
     match /impact/{impactId} {

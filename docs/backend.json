@@ -119,6 +119,15 @@
           "type": "string",
           "description": "Timestamp of when the item was last updated.",
           "format": "date-time"
+        },
+        "claimedBy": {
+            "type": "string",
+            "description": "UID of the user who claimed the item."
+        },
+        "claimedAt": {
+            "type": "string",
+            "description": "Timestamp of when the item was claimed.",
+            "format": "date-time"
         }
       },
       "required": [
@@ -206,6 +215,36 @@
         "contact",
         "acceptedCategories"
       ]
+    },
+    "Bid": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "title": "Bid",
+        "type": "object",
+        "description": "Represents a bid or swap offer on an item.",
+        "properties": {
+            "id": { "type": "string" },
+            "proposerId": { "type": "string" },
+            "type": { "type": "string", "enum": ["bid", "swap"] },
+            "bidAmount": { "type": "number" },
+            "swapItemId": { "type": "string" },
+            "status": { "type": "string", "enum": ["pending", "accepted", "rejected"] },
+            "createdAt": { "type": "string", "format": "date-time" }
+        },
+        "required": ["id", "proposerId", "type", "status", "createdAt"]
+    },
+    "Message": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "title": "Message",
+        "type": "object",
+        "description": "Represents a chat message related to an item.",
+        "properties": {
+            "id": { "type": "string" },
+            "senderId": { "type": "string" },
+            "senderName": { "type": "string" },
+            "text": { "type": "string" },
+            "createdAt": { "type": "string", "format": "date-time" }
+        },
+        "required": ["id", "senderId", "senderName", "text", "createdAt"]
     }
   },
   "auth": {
@@ -232,6 +271,24 @@
             "$ref": "#/backend/entities/Item"
           },
           "description": "Stores all e-waste item listings, making them publicly available."
+        }
+      },
+      {
+        "path": "/items/{itemId}/bids/{bidId}",
+        "definition": {
+          "schema": {
+            "$ref": "#/backend/entities/Bid"
+          },
+          "description": "Stores bids and swap offers for an item."
+        }
+      },
+      {
+        "path": "/items/{itemId}/messages/{messageId}",
+        "definition": {
+          "schema": {
+            "$ref": "#/backend/entities/Message"
+          },
+          "description": "Stores chat messages for an item."
         }
       },
       {

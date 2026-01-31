@@ -78,6 +78,8 @@ export function ItemCard({ item }: { item: Item }) {
 
   const isOwner = user?.uid === item.ownerId;
   const canRecycle = user?.isCertified;
+  const isClaimedByMe = item.claimedBy && user?.uid === item.claimedBy;
+
 
   const createdAtDate = item.createdAt instanceof Timestamp ? item.createdAt.toDate() : item.createdAt;
 
@@ -89,6 +91,22 @@ export function ItemCard({ item }: { item: Item }) {
         title: "Item Deleted",
         description: `${item.title} has been removed.`,
         variant: "destructive"
+    })
+  }
+
+  const handleClaimItem = () => {
+    if (!firestore || !user) return;
+    const itemRef = doc(firestore, 'items', item.id);
+
+    updateDocumentNonBlocking(itemRef, { 
+        status: 'pending',
+        claimedBy: user.uid,
+        claimedAt: serverTimestamp(),
+    });
+    
+    toast({
+        title: "Item Claimed!",
+        description: `You have claimed ${item.title}.`,
     })
   }
 
@@ -158,7 +176,8 @@ export function ItemCard({ item }: { item: Item }) {
             {createdAtDate ? `Posted ${formatDistanceToNow(createdAtDate, { addSuffix: true })}` : 'Just now'}
         </div>
         <div className="flex items-center gap-2">
-            {item.status === 'available' && <Button size="sm">Claim Item</Button>}
+            {item.status === 'available' && !isOwner && <Button size="sm" onClick={handleClaimItem}>Claim Item</Button>}
+            {item.status === 'pending' && isClaimedByMe && <Button size="sm" variant="outline" disabled>Claimed</Button>}
             {(isOwner || canRecycle) && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
