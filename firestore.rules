@@ -1,63 +1,204 @@
+/**
+ * This ruleset enforces a strict user-ownership model for the CycleTech Global platform.
+ * It is designed for rapid prototyping, focusing on strong authorization while remaining
+ * flexible on data schemas.
+ *
+ * Core Philosophy:
+ * A user has complete control over their own data tree, and no one else can access it.
+ * Public data is globally readable but cannot be modified by clients, ensuring its integrity.
+ * This approach prioritizes security and prevents unauthorized data access or modification.
+ *
+ * Data Structure:
+ * - /users/{userId}: Private user profile data.
+ * - /users/{userId}/items/{itemId}: E-waste items owned by the user.
+ * - /users/{userId}/notifications/{notificationId}: Notifications specific to the user.
+ * - /impact/{impactId}: Read-only global impact statistics.
+ * - /recycling_resources/{resourceId}: Read-only public directory of recycling centers.
+ *
+ * Key Security Decisions:
+ * - Strict Ownership: All data under `/users/{userId}` is accessible only by that authenticated user.
+ * - No User Enumeration: Listing the top-level `/users` collection is disallowed to protect user privacy.
+ * - Client Write Protection for Public Data: Collections like `impact` and `recycling_resources` are
+ *   read-only for clients. All writes to these collections must be performed by a trusted
+ *   backend service (e.g., Cloud Functions) with admin privileges.
+ *
+ * Denormalization for Authorization:
+ * To ensure fast and simple authorization checks, documents in user-owned subcollections
+ * (like `items` and `notifications`) contain a denormalized ID field (`ownerId` or `userId`).
+ * This field is validated against the path's `userId` on creation and is immutable, guaranteeing
+ * data integrity without requiring slow, cross-document `get()` calls in rules.
+ *
+ * Structural Segregation:
+ * The ruleset leverages separate collections for data with different access patterns.
+ * Private, user-specific data is nested under `/users/{userId}`, while globally public data
+ * resides in top-level collections like `/impact` and `/recycling_resources`. This clear
+ * separation enhances security and query performance.
+ */
 rules_version = '2';
-
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // -------------------------------------------------------------------------
+    // Helper Functions
+    // -------------------------------------------------------------------------
+
+    /**
+     * Checks if the user is authenticated.
+     */
     function isSignedIn() {
       return request.auth != null;
     }
 
+    /**
+     * Checks if the requesting user's UID matches the provided userId.
+     * This is the foundation of the user-ownership model.
+     * @param userId The user ID to check against the authenticated user.
+     */
     function isOwner(userId) {
-      return request.auth.uid == userId;
+      return isSignedIn() && request.auth.uid == userId;
     }
 
-    function getUserData() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    /**
+     * Checks if a document exists AND the user is the owner.
+     * Used for safe update and delete operations.
+     * @param userId The user ID to check against the authenticated user.
+     */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
     }
 
-    function isChangingStatusToRecycled() {
-      return request.resource.data.status == 'recycled' && resource.data.status != 'recycled';
+    /**
+     * Validates required user fields on creation for relational integrity.
+     * In prototyping mode, we only validate IDs critical for authorization.
+     * @param userId The user ID from the path.
+     */
+    function hasValidUserData(userId) {
+      let data = request.resource.data;
+      return data.uid == userId;
     }
 
-    function canRecycle() {
-        return getUserData().isCertified == true;
+    /**
+     * Ensures critical user fields cannot be changed after creation.
+     */
+    function isUserDataImmutable() {
+      return request.resource.data.uid == resource.data.uid;
     }
 
+    /**
+     * Validates required item fields on creation for relational integrity.
+     * @param userId The user ID from the path.
+     */
+    function hasValidItemData(userId) {
+      let data = request.resource.data;
+      return data.ownerId == userId;
+    }
+
+    /**
+     * Ensures critical item fields cannot be changed after creation.
+     */
+    function isItemDataImmutable() {
+      return request.resource.data.ownerId == resource.data.ownerId;
+    }
+
+    /**
+     * Validates required notification fields on creation for relational integrity.
+     * @param userId The user ID from the path.
+     */
+    function hasValidNotificationData(userId) {
+      let data = request.resource.data;
+      return data.userId == userId;
+    }
+
+    /**
+     * Ensures critical notification fields cannot be changed after creation.
+     */
+    function isNotificationDataImmutable() {
+      return request.resource.data.userId == resource.data.userId;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Rules
+    // -------------------------------------------------------------------------
+
+    /**
+     * @description Manages user profile documents. A user can create, read, update,
+     * and delete their own profile, but cannot see or list other users' profiles.
+     * @path /users/{userId}
+     * @allow (create) An authenticated user creating their own user document: auth.uid == userId.
+     * @deny (get) A user trying to read another user's profile: auth.uid != userId.
+     * @deny (list) Any user trying to list all user documents.
+     * @principle Restricts access to a user's own data tree and prevents user enumeration.
+     */
     match /users/{userId} {
-      allow read;
-      allow write: if isSignedIn() && isOwner(userId);
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && hasValidUserData(userId);
+      allow update: if isExistingOwner(userId) && isUserDataImmutable();
+      allow delete: if isExistingOwner(userId);
+
+      /**
+       * @description Manages e-waste items owned by a user. Users can fully manage
+       * their own items but cannot access items belonging to other users.
+       * @path /users/{userId}/items/{itemId}
+       * @allow (create) A user creating an item under their own profile: auth.uid == userId.
+       * @deny (update) A user trying to update an item owned by someone else.
+       * @principle Enforces strict document ownership within a user's private data tree.
+       */
+      match /items/{itemId} {
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && hasValidItemData(userId);
+        allow update: if isExistingOwner(userId) && isItemDataImmutable();
+        allow delete: if isExistingOwner(userId);
+      }
+
+      /**
+       * @description Manages notifications for a user. A user can read, list, update
+       * (e.g., mark as read), and delete their own notifications.
+       * @path /users/{userId}/notifications/{notificationId}
+       * @allow (list) A user listing all notifications under their own profile: auth.uid == userId.
+       * @deny (get) A user trying to read a notification belonging to someone else.
+       * @principle Restricts access to a user's own private notification data.
+       */
+      match /notifications/{notificationId} {
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && hasValidNotificationData(userId);
+        allow update: if isExistingOwner(userId) && isNotificationDataImmutable();
+        allow delete: if isExistingOwner(userId);
+      }
     }
 
-    match /items/{itemId} {
-      allow read;
-
-      // Users in 'donor' mode can create items.
-      allow create: if isSignedIn()
-                    && getUserData().activeMode == 'donor'
-                    && request.resource.data.ownerId == request.auth.uid;
-
-      // An owner can delete their item.
-      allow delete: if isSignedIn() && isOwner(resource.data.ownerId);
-
-      // Updates can be done by owner or by a certified recycler.
-      allow update: if isSignedIn() && (
-        (
-          // An owner can update their item.
-          isOwner(resource.data.ownerId) &&
-          // If they are changing status to recycled, they must have permission.
-          (isChangingStatusToRecycled() ? canRecycle() : true)
-        ) || (
-          // A non-owner can only update if they are recycling it.
-          !isOwner(resource.data.ownerId) &&
-          isChangingStatusToRecycled() &&
-          canRecycle()
-        )
-      );
+    /**
+     * @description Stores global platform impact metrics. This data is public for all
+     * clients to read but cannot be modified by them.
+     * @path /impact/{impactId}
+     * @allow (get, list) Any user (signed in or not) reading the global impact data.
+     * @deny (create, update, delete) Any client attempting to modify the impact data.
+     * @principle Protects critical global data by making it read-only for clients. Writes must be handled by a trusted backend.
+     */
+    match /impact/{impactId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
     }
 
-    match /impact/{doc} {
-        allow read;
-        allow write: if false; // Protect impact data
+    /**
+     * @description A public directory of recycling resources and centers. This data is
+     * readable by anyone but cannot be modified by clients.
+     * @path /recycling_resources/{resourceId}
+     * @allow (get, list) Any user (signed in or not) reading the list of recycling centers.
+     * @deny (create, update, delete) Any client attempting to add or change resource data.
+     * @principle Protects public directory data by making it read-only for clients. Writes must be handled by an admin backend.
+     */
+    match /recycling_resources/{resourceId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
     }
   }
 }

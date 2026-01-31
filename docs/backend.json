@@ -1,82 +1,349 @@
 {
   "entities": {
-    "UserProfile": {
-      "title": "User Profile",
-      "description": "Represents a user's profile information.",
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
       "type": "object",
+      "description": "Represents a user of the CycleTech Global platform.",
       "properties": {
-        "uid": { "type": "string", "description": "The user's unique ID." },
-        "displayName": { "type": "string", "description": "The user's display name." },
-        "email": { "type": "string", "format": "email", "description": "The user's email address." },
-        "availableRoles": {
-          "type": "array",
-          "items": { "type": "string", "enum": ["donor", "recycler", "artist"] }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user entity."
         },
-        "activeMode": {
-            "type": "string",
-            "enum": ["donor", "recycler", "artist"]
+        "uid": {
+          "type": "string",
+          "description": "Firebase Authentication UID for the user."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User's display name."
+        },
+        "email": {
+          "type": "string",
+          "description": "User's email address.",
+          "format": "email"
+        },
+        "role": {
+          "type": "string",
+          "description": "User's role (donor, recycler, artist)."
         },
         "location": {
-          "type": "object",
-          "properties": {
-            "latitude": { "type": "number" },
-            "longitude": { "type": "number" }
-          }
+          "type": "string",
+          "description": "Geopoint representing the user's location (latitude and longitude)."
         },
-        "isCertified": { "type": "boolean", "description": "Whether the user is a certified recycler." }
+        "isCertified": {
+          "type": "boolean",
+          "description": "Indicates if the user is a certified recycler."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp of when the user account was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp of when the user account was last updated.",
+          "format": "date-time"
+        }
       },
-      "required": ["uid", "displayName", "email", "availableRoles", "activeMode", "isCertified"]
+      "required": [
+        "id",
+        "uid",
+        "displayName",
+        "email",
+        "role",
+        "location",
+        "isCertified"
+      ]
     },
     "Item": {
-      "title": "E-Waste Item",
-      "description": "An e-waste item listed on the marketplace.",
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Item",
       "type": "object",
+      "description": "Represents an e-waste item listed on the platform.",
       "properties": {
-        "ownerId": { "type": "string" },
-        "title": { "type": "string" },
-        "category": { "type": "string", "enum": ["Laptops", "Phones", "Parts", "Other"] },
-        "condition": { "type": "string", "enum": ["new", "used", "broken"] },
-        "weightKg": { "type": "number" },
-        "status": { "type": "string", "enum": ["available", "pending", "recycled"] },
-        "imageUrl": { "type": "string", "format": "uri" },
-        "carbonSaved": { "type": "number" },
-        "location": {
-            "type": "object",
-            "properties": {
-                "latitude": { "type": "number" },
-                "longitude": { "type": "number" }
-            }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the item entity."
         },
-        "createdAt": { "type": "string", "format": "date-time" }
+        "ownerId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Item)"
+        },
+        "title": {
+          "type": "string",
+          "description": "Title of the item."
+        },
+        "category": {
+          "type": "string",
+          "description": "Category of the item (Laptops, Phones, Parts, etc.)."
+        },
+        "weightKg": {
+          "type": "number",
+          "description": "Weight of the item in kilograms."
+        },
+        "status": {
+          "type": "string",
+          "description": "Status of the item (available, pending, recycled)."
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "URL of the item's image.",
+          "format": "uri"
+        },
+        "carbonSaved": {
+          "type": "number",
+          "description": "Estimated carbon saved by recycling the item."
+        },
+        "location": {
+          "type": "string",
+          "description": "Geopoint representing the item's location (latitude and longitude)."
+        },
+        "description": {
+          "type": "string",
+          "description": "A more detailed description of the item."
+        },
+        "condition": {
+          "type": "string",
+          "description": "The condtion of the item (e.g., new, used, damaged)."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp of when the item was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp of when the item was last updated.",
+          "format": "date-time"
+        }
       },
-      "required": ["ownerId", "title", "category", "condition", "weightKg", "status", "imageUrl", "location", "createdAt"]
+      "required": [
+        "id",
+        "ownerId",
+        "title",
+        "category",
+        "weightKg",
+        "status",
+        "imageUrl",
+        "carbonSaved"
+      ]
     },
     "Impact": {
-      "title": "Platform Impact",
-      "description": "Aggregated impact statistics for the platform.",
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Impact",
       "type": "object",
+      "description": "Represents the global aggregated impact of the platform.",
       "properties": {
-        "totalCarbonSaved": { "type": "number" },
-        "totalItemsRecycled": { "type": "number" }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the impact entity."
+        },
+        "totalCarbonSaved": {
+          "type": "number",
+          "description": "Total CO2 saved across the platform."
+        },
+        "totalItemsRecycled": {
+          "type": "number",
+          "description": "Total number of items recycled through the platform."
+        },
+        "lastCalculated": {
+          "type": "string",
+          "description": "Timestamp of when the impact was last calculated.",
+          "format": "date-time"
+        }
       },
-      "required": ["totalCarbonSaved", "totalItemsRecycled"]
+      "required": [
+        "id",
+        "totalCarbonSaved",
+        "totalItemsRecycled"
+      ]
+    },
+    "RecyclingResource": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "RecyclingResource",
+      "type": "object",
+      "description": "Represents a recycling resource or center.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the recycling resource."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the recycling center or resource."
+        },
+        "location": {
+          "type": "string",
+          "description": "Geopoint representing the location of the recycling center."
+        },
+        "contact": {
+          "type": "string",
+          "description": "Contact information for the recycling center (e.g., phone number, email)."
+        },
+        "acceptedCategories": {
+          "type": "array",
+          "description": "List of e-waste categories accepted by this resource.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "websiteUrl": {
+          "type": "string",
+          "description": "URL of the recycling resource's website.",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "location",
+        "contact",
+        "acceptedCategories"
+      ]
+    },
+    "Notification": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Notification",
+      "type": "object",
+      "description": "Represents a notification for a user.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the notification."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Notification)"
+        },
+        "type": {
+          "type": "string",
+          "description": "Type of notification (e.g., 'itemRecycled', 'newListing')."
+        },
+        "message": {
+          "type": "string",
+          "description": "The content of the notification."
+        },
+        "itemId": {
+          "type": "string",
+          "description": "Reference to Item. (Optional: Related item id)"
+        },
+        "isRead": {
+          "type": "boolean",
+          "description": "Indicates if the notification has been read."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp of when the notification was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "type",
+        "message",
+        "isRead"
+      ]
     }
   },
   "auth": {
-    "providers": ["anonymous"]
+    "providers": [
+      "password",
+      "anonymous"
+    ]
   },
   "firestore": {
-    "/users/{userId}": {
-      "schema": { "$ref": "#/entities/UserProfile" },
-      "description": "Stores individual user profiles."
-    },
-    "/items/{itemId}": {
-      "schema": { "$ref": "#/entities/Item" },
-      "description": "Stores all listed e-waste items."
-    },
-    "/impact/{impactId}": {
-      "schema": { "$ref": "#/entities/Impact" },
-      "description": "Stores platform-wide impact data. Should be a single document."
-    }
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profile information. Uses path-based ownership for private user data.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The Firebase Authentication UID of the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/items/{itemId}",
+        "definition": {
+          "entityName": "Item",
+          "schema": {
+            "$ref": "#/backend/entities/Item"
+          },
+          "description": "Stores e-waste item listings associated with a user. Includes denormalized 'ownerId' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The Firebase Authentication UID of the user who owns the item."
+            },
+            {
+              "name": "itemId",
+              "description": "The unique identifier for the e-waste item."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/impact/{impactId}",
+        "definition": {
+          "entityName": "Impact",
+          "schema": {
+            "$ref": "#/backend/entities/Impact"
+          },
+          "description": "Stores global aggregated impact metrics for the platform.",
+          "params": [
+            {
+              "name": "impactId",
+              "description": "The unique identifier for the impact document (e.g., 'global')."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/recycling_resources/{resourceId}",
+        "definition": {
+          "entityName": "RecyclingResource",
+          "schema": {
+            "$ref": "#/backend/entities/RecyclingResource"
+          },
+          "description": "Stores information about recycling resources and centers.",
+          "params": [
+            {
+              "name": "resourceId",
+              "description": "The unique identifier for the recycling resource."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/notifications/{notificationId}",
+        "definition": {
+          "entityName": "Notification",
+          "schema": {
+            "$ref": "#/backend/entities/Notification"
+          },
+          "description": "Stores notifications for a specific user.  Uses path-based ownership for private notification data.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The Firebase Authentication UID of the user who owns the notification."
+            },
+            {
+              "name": "notificationId",
+              "description": "The unique identifier for the notification."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore data structure is designed to support the CycleTech Global platform, an e-waste exchange marketplace, emphasizing security, scalability, and debuggability. It adheres to the principles of Authorization Independence, Clarity of Intent, DBAC (Database-Based Access Control), QAPs (Rules are not Filters), and Invariants.\n\n**Authorization Independence:**  Authorization independence is achieved by using path-based ownership for user-specific data (e.g., `/users/{userId}/items/{itemId}`) and avoiding `get()` calls in security rules.  Item documents include the `ownerId` field, eliminating the need to fetch the user document to verify ownership.  This supports atomic operations and simplifies security rules.\n\n**Structural Segregation:**  Data with differing access requirements are stored in separate collections. User profiles are stored under `/users/{userId}`, ensuring that only the user can access their data. Items are stored under `/users/{userId}/items/{itemId}`, which continues hierarchy for nested data and enable secure `list` operations for items owned by a specific user.\n\n**Access Modeling:** Path-based ownership (`/users/{userId}/...`) is used to represent the `User 1:N Item` relationship. Collaborative access is not explicitly modeled in the provided entities, but the `members` map pattern could be used if collaborative features were added. Global roles (e.g., 'admin') could be implemented using existence checks in dedicated collections (e.g., `/roles_admin/{uid}`).\n\n**Data Clarity and Predictability:** Explicit state modeling is used for items (`status` field) to avoid inferring state from multiple fields. Consistent naming conventions are followed (e.g., `ownerId`).\n\n**QAPs Support:**\n*   Secure `list` operations are enabled by segregating data based on ownership and role. For example, listing items is done within the `/users/{userId}/items` collection, which allows rules to efficiently filter items owned by a specific user without needing to filter based on item content.\n*   Denormalization ensures rules can be applied at the collection level without relying on `get()` calls, thus satisfying QAPs.\n\nThis structure ensures clear, robust, and debuggable security rules while enabling scalability and maintainability of the CycleTech Global platform."
   }
 }
