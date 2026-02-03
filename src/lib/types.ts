@@ -7,6 +7,13 @@ export type GeoPoint = {
   longitude: number;
 };
 
+export interface UserStats {
+  itemsDonated: number;
+  itemsRecycled: number;
+  carbonSaved: number;
+  projectsSupported: number;
+}
+
 export interface User {
   uid: string;
   displayName: string;
@@ -15,10 +22,11 @@ export interface User {
   activeMode: UserRole;
   location: GeoPoint;
   isCertified: boolean;
+  stats?: UserStats;
 }
 
 export type ItemCategory = 'Laptops' | 'Phones' | 'Parts' | 'Other';
-export type ItemStatus = 'available' | 'pending' | 'recycled';
+export type ItemStatus = 'available' | 'pending' | 'recycled' | 'reserved';
 
 export interface Item {
   id: string; // Firestore document ID
@@ -65,5 +73,3 @@ export interface Message {
   text: string;
   createdAt: Date | Timestamp;
 }
-
-    

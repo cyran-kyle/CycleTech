@@ -33,15 +33,17 @@ import {
   Leaf,
   Gavel,
   Repeat,
+  Info,
 } from 'lucide-react';
 import type { Item, ItemStatus } from '@/lib/types';
 import { useAuth as useAppAuth } from '@/lib/hooks/use-auth';
 import { cn } from '@/lib/utils';
 import { formatDistanceToNow } from 'date-fns';
-import { Timestamp, doc, serverTimestamp } from 'firebase/firestore';
+import { Timestamp, doc, serverTimestamp, increment } from 'firebase/firestore';
 import { useFirebase, deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
-import { calculateCarbonSavings } from '@/lib/carbon';
+import { calculateCarbonSavings, getCarbonBreakdown } from '@/lib/carbon';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 const categoryIcons = {
   Laptops: <Laptop className="h-4 w-4" />,
@@ -66,6 +68,12 @@ const statusConfig: Record<
     className: 'border-yellow-500/50 bg-yellow-50 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-300',
     badgeClassName: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200',
   },
+  reserved: {
+    label: 'Reserved',
+    icon: <Clock className="h-3 w-3" />,
+    className: 'border-purple-500/50 bg-purple-50 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300',
+    badgeClassName: 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200',
+  },
   recycled: {
     label: 'Recycled',
     icon: <Recycle className="h-3 w-3" />,
@@ -80,11 +88,11 @@ export function ItemCard({ item }: { item: Item }) {
   const { toast } = useToast();
 
   const isOwner = user?.uid === item.ownerId;
-  const canRecycle = user?.isCertified;
+  const canRecycle = user?.isCertified && user?.activeMode === 'recycler';
   const isClaimedByMe = item.claimedBy && user?.uid === item.claimedBy;
 
-
   const createdAtDate = item.createdAt instanceof Timestamp ? item.createdAt.toDate() : item.createdAt;
+  const carbon = getCarbonBreakdown(item.weightKg, item.category);
 
   const handleDelete = () => {
     if (!firestore) return;
@@ -114,24 +122,39 @@ export function ItemCard({ item }: { item: Item }) {
   }
 
   const handleMarkAsRecycled = () => {
-     if (!firestore) return;
+     if (!firestore || !user) return;
      const itemRef = doc(firestore, 'items', item.id);
-     const carbonSaved = calculateCarbonSavings(item.weightKg, item.category);
+     const userRef = doc(firestore, 'users', user.uid);
+     const globalRef = doc(firestore, 'impact', 'global');
+     const carbonSaved = carbon.total;
 
      updateDocumentNonBlocking(itemRef, { 
         status: 'recycled',
         carbonSaved: carbonSaved,
         updatedAt: serverTimestamp(),
      });
+
+     // Update user stats
+     updateDocumentNonBlocking(userRef, {
+        'stats.itemsRecycled': increment(1),
+        'stats.carbonSaved': increment(carbonSaved)
+     });
+
+     // Update global stats
+     updateDocumentNonBlocking(globalRef, {
+        totalItemsRecycled: increment(1),
+        totalCarbonSaved: increment(carbonSaved),
+        lastCalculated: serverTimestamp()
+     });
      
      toast({
         title: "Item Recycled!",
-        description: `${item.title} has been marked as recycled.`,
+        description: `${item.title} has been marked as recycled. ${carbonSaved}kg CO₂ saved!`,
      })
   }
 
   return (
-    <Card className="flex flex-col overflow-hidden transition-all hover:shadow-md">
+    <Card className="flex flex-col overflow-hidden transition-all hover:shadow-md h-full">
       <CardHeader className="p-0">
         <div className="relative aspect-video">
           <Image
@@ -153,15 +176,15 @@ export function ItemCard({ item }: { item: Item }) {
           </div>
         </div>
         <div className="p-4 pb-2">
-            <div className="flex items-center gap-2 mb-2">
+            <div className="flex items-center gap-2 mb-2 flex-wrap">
                 <Badge variant="outline" className="flex w-fit items-center gap-1">
                     {categoryIcons[item.category]} {item.category}
                 </Badge>
                 {item.biddingEnabled && <Badge variant="secondary" className="bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200"><Gavel className="h-3 w-3 mr-1"/> Bidding</Badge>}
                 {item.swappingEnabled && <Badge variant="secondary" className="bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200"><Repeat className="h-3 w-3 mr-1"/> Swap</Badge>}
             </div>
-          <CardTitle className="text-lg leading-tight">{item.title}</CardTitle>
-          <p className="text-sm text-muted-foreground mt-1 truncate">{item.description}</p>
+          <CardTitle className="text-lg leading-tight line-clamp-1">{item.title}</CardTitle>
+          <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{item.description}</p>
         </div>
       </CardHeader>
       <CardContent className="flex-grow p-4 pt-0">
@@ -170,12 +193,23 @@ export function ItemCard({ item }: { item: Item }) {
             <MapPin className="h-4 w-4" />
             <span>{`Lat: ${item.location.latitude.toFixed(2)}, Lon: ${item.location.longitude.toFixed(2)}`}</span>
           </div>
-          {item.status === 'recycled' && (
-             <div className="flex items-center gap-2 font-medium text-accent-foreground/80">
-              <Leaf className="h-4 w-4 text-accent" />
-              <span>{item.carbonSaved}kg CO₂ saved</span>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 font-medium text-accent-foreground/80">
+                <Leaf className="h-4 w-4 text-accent" />
+                <span>Est. {carbon.total}kg CO₂ savings</span>
             </div>
-          )}
+            <TooltipProvider>
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                        <Info className="h-4 w-4 cursor-help opacity-50 hover:opacity-100" />
+                    </TooltipTrigger>
+                    <TooltipContent>
+                        <p className="text-xs">Based on {item.category} multiplier:</p>
+                        <p className="font-mono text-[10px] mt-1">{carbon.explanation}</p>
+                    </TooltipContent>
+                </Tooltip>
+            </TooltipProvider>
+          </div>
         </div>
       </CardContent>
       <CardFooter className="flex justify-between p-4 pt-0">
@@ -183,13 +217,16 @@ export function ItemCard({ item }: { item: Item }) {
             {createdAtDate ? `Posted ${formatDistanceToNow(createdAtDate, { addSuffix: true })}` : 'Just now'}
         </div>
         <div className="flex items-center gap-2">
-            {item.status === 'available' && !isOwner && !item.biddingEnabled && !item.swappingEnabled && <Button size="sm" onClick={handleClaimItem}>Claim Item</Button>}
-            { (item.biddingEnabled || item.swappingEnabled) && 
-                <Button size="sm" asChild>
-                    <Link href={`/marketplace/${item.id}`}>View</Link>
+            {item.status === 'available' && !isOwner && !item.biddingEnabled && !item.swappingEnabled && (
+                <Button size="sm" onClick={handleClaimItem}>Claim</Button>
+            )}
+            { (item.biddingEnabled || item.swappingEnabled || isOwner) && 
+                <Button size="sm" variant="outline" asChild>
+                    <Link href={`/marketplace/${item.id}`}>View Details</Link>
                 </Button>
             }
-            {item.status === 'pending' && isClaimedByMe && <Button size="sm" variant="outline" disabled>Claimed</Button>}
+            {item.status === 'pending' && isClaimedByMe && <Button size="sm" variant="secondary" disabled>Claimed</Button>}
+            
             {(isOwner || canRecycle) && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -215,7 +252,7 @@ export function ItemCard({ item }: { item: Item }) {
                       {isOwner && <DropdownMenuSeparator />}
                       <DropdownMenuItem onClick={handleMarkAsRecycled}>
                         <Recycle className="mr-2 h-4 w-4 text-primary" />
-                        <span className="text-primary">Mark as Recycled</span>
+                        <span className="text-primary font-semibold">Verify & Recycle</span>
                       </DropdownMenuItem>
                      </>
                   )}
@@ -227,5 +264,3 @@ export function ItemCard({ item }: { item: Item }) {
     </Card>
   );
 }
-
-    

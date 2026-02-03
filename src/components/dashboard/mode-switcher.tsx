@@ -23,6 +23,18 @@ const roleNames: Record<UserRole, string> = {
   artist: 'Artist',
 };
 
+const roleColors: Record<UserRole, string> = {
+  donor: 'text-green-600 dark:text-green-400',
+  recycler: 'text-blue-600 dark:text-blue-400',
+  artist: 'text-purple-600 dark:text-purple-400',
+};
+
+const roleBgs: Record<UserRole, string> = {
+    donor: 'bg-green-100 dark:bg-green-900/30',
+    recycler: 'bg-blue-100 dark:bg-blue-900/30',
+    artist: 'bg-purple-100 dark:bg-purple-900/30',
+};
+
 export function ModeSwitcher() {
   const { user, switchMode } = useAuth();
 
@@ -36,12 +48,17 @@ export function ModeSwitcher() {
         value={user.activeMode}
         onValueChange={(value) => switchMode(value as UserRole)}
       >
-        <SelectTrigger className="h-12 w-full border-sidebar-border bg-sidebar-accent">
-          <div className="flex items-center gap-2">
-            {roleIcons[user.activeMode]}
+        <SelectTrigger className={cn(
+            "h-14 w-full border-sidebar-border transition-colors",
+            roleBgs[user.activeMode]
+        )}>
+          <div className="flex items-center gap-3">
+            <div className={cn("p-2 rounded-md bg-background shadow-sm", roleColors[user.activeMode])}>
+                {roleIcons[user.activeMode]}
+            </div>
             <div className="text-left">
-              <p className="text-xs text-muted-foreground">Active Mode</p>
-              <p className="font-semibold">{roleNames[user.activeMode]}</p>
+              <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold">Active Intent</p>
+              <p className="font-bold text-sm">{roleNames[user.activeMode]}</p>
             </div>
           </div>
         </SelectTrigger>
@@ -49,8 +66,8 @@ export function ModeSwitcher() {
           {user.availableRoles.map((role) => (
             <SelectItem key={role} value={role}>
               <div className="flex items-center gap-2">
-                {roleIcons[role]}
-                <span>{roleNames[role]}</span>
+                <span className={roleColors[role]}>{roleIcons[role]}</span>
+                <span className="font-medium">{roleNames[role]}</span>
               </div>
             </SelectItem>
           ))}

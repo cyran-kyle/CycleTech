@@ -1,6 +1,6 @@
 import type { ItemCategory } from './types';
 
-const CARBON_FACTORS: Record<ItemCategory | 'General', number> = {
+export const CARBON_FACTORS: Record<ItemCategory | 'General', number> = {
     Laptops: 20,
     Phones: 50,
     Parts: 2.5,
@@ -22,4 +22,15 @@ export function calculateCarbonSavings(
   const savings = weightKg * factor;
   // Return savings rounded to 2 decimal places
   return Math.round((savings + Number.EPSILON) * 100) / 100;
+}
+
+export function getCarbonBreakdown(weightKg: number, category: ItemCategory) {
+    const factor = CARBON_FACTORS[category] || CARBON_FACTORS.General;
+    const result = calculateCarbonSavings(weightKg, category);
+    return {
+        weight: weightKg,
+        factor: factor,
+        total: result,
+        explanation: `${weightKg}kg × ${factor}kg CO₂/kg`
+    };
 }
