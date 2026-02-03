@@ -1,7 +1,9 @@
+
 'use client';
 
 import { useState } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { MainLayout } from '@/components/dashboard/main-layout';
 import { AuthGate } from '@/components/auth/auth-gate';
@@ -249,5 +251,3 @@ export default function MarketplaceItemPage() {
         </AuthGate>
     );
 }
-
-    
